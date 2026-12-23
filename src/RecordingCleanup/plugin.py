@@ -1,4 +1,4 @@
-"""Enigma2 UI and scheduling for RecordingCleanup 1.0.0."""
+"""Enigma2 UI and scheduling for RecordingCleanup 1.0.1."""
 import os
 import time
 from enigma import eTimer, getDesktop
@@ -14,13 +14,14 @@ from Components.ScrollLabel import ScrollLabel
 from . import engine
 
 NAME = "RecordingCleanup"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 CONFIG = "/etc/enigma2/recordingcleanup.json"
 LOG = "/etc/enigma2/recordingcleanup.log"
 INITIAL_DELAY = 5 * 60 * 1000
 INTERVAL = 60 * 60 * 1000
 _session = None
 _timer = None
+BROWSE_ROOT = "/media"
 MODES = {"count": "Neueste X behalten", "age": "Älter als X Tage", "both": "Anzahl ODER Alter"}
 
 def log(message):
@@ -119,6 +120,107 @@ class Report(Screen):
             "down": self["body"].pageDown, "left": self["body"].pageUp,
             "right": self["body"].pageDown}, -1)
 
+class FolderBrowser(Screen):
+    """Read-only folder picker, confined to canonical paths under /media."""
+    def __init__(self, session, start):
+        self.skin = skin_for("RecordingCleanupFolderBrowser")
+        Screen.__init__(self, session)
+        self.setTitle("Aufnahmeordner auswählen")
+        self["header"] = Label("")
+        self["list"] = MenuList([])
+        self["footer"] = Label("OK: Öffnen | GRÜN: Diesen Ordner wählen | BLAU: Pfad eingeben | EXIT: Abbrechen")
+        self["actions"] = ActionMap(["OkCancelActions", "ColorActions", "DirectionActions"], {
+            "up": self["list"].up, "down": self["list"].down,
+            "left": self["list"].pageUp, "right": self["list"].pageDown,
+            "ok": self.enter, "green": self.select, "blue": self.manual,
+            "red": self.close, "cancel": self.close}, -1)
+        self.root = os.path.realpath(BROWSE_ROOT)
+        self.current = self.start_folder(start)
+        self.entries = []
+        self.refresh()
+
+    def inside(self, path):
+        return path == self.root or path.startswith(self.root.rstrip("/") + "/")
+
+    def start_folder(self, start):
+        path = os.path.normpath(start)
+        while path == self.root or path.startswith(self.root + "/"):
+            real = os.path.realpath(path)
+            if self.inside(real) and os.path.isdir(real):
+                return real
+            parent = os.path.dirname(path)
+            if parent == path:
+                break
+            path = parent
+        return self.root
+
+    def refresh(self):
+        rows = []
+        self.entries = []
+        if self.current != self.root:
+            parent = os.path.dirname(self.current)
+            if self.inside(parent):
+                rows.append("..  (übergeordneter Ordner)")
+                self.entries.append(parent)
+        try:
+            if not self.inside(os.path.realpath(self.current)):
+                raise OSError("Ordner nicht mehr unter /media")
+            with os.scandir(self.current) as items:
+                dirs = []
+                for item in items:
+                    if item.name.startswith(".") or item.name == "lost+found":
+                        continue
+                    try:
+                        # Only permit aliases that resolve inside the storage tree.
+                        resolved = os.path.realpath(item.path)
+                        if self.inside(resolved) and resolved != self.current and item.is_dir():
+                            dirs.append((item.name, resolved))
+                    except OSError:
+                        continue
+                for name, resolved in sorted(dirs, key=lambda x: (x[0].casefold(), x[0])):
+                    self.entries.append(resolved)
+                    rows.append("▸  " + name)
+            self["header"].setText(self.current)
+        except OSError as e:
+            self["header"].setText(self.current + " – nicht lesbar: " + str(e))
+        self["list"].setList(rows or ["Keine Unterordner"])
+        if self["list"].instance is not None:
+            self["list"].moveToIndex(0)
+
+    def enter(self):
+        index = self["list"].getSelectedIndex() or 0
+        if not 0 <= index < len(self.entries):
+            return
+        path = os.path.realpath(self.entries[index])
+        if self.inside(path) and os.path.isdir(path):
+            self.current = path
+            self.refresh()
+        else:
+            self.session.open(MessageBox, "Ordner nicht mehr verfügbar.", MessageBox.TYPE_ERROR)
+            self.refresh()
+
+    def select(self):
+        self.accept(self.current)
+
+    def accept(self, path):
+        try:
+            real = os.path.realpath(path.strip())
+            if not self.inside(real) or real == self.root or not os.path.isdir(real):
+                raise ValueError("Bitte einen vorhandenen Aufnahme-Unterordner auswählen.")
+            # This is read-only. Same validation is repeated when the rule is saved.
+            engine.mount_identity(real)
+            self.close(real)
+        except Exception as e:
+            self.session.open(MessageBox, str(e), MessageBox.TYPE_ERROR)
+
+    def manual(self):
+        self.session.openWithCallback(self.manual_result, VirtualKeyBoard,
+                                      title="Aufnahmeordner", text=self.current)
+
+    def manual_result(self, value):
+        if value is not None:
+            self.accept(value)
+
 class RuleEditor(Screen):
     def __init__(self, session, rule=None):
         self.skin = skin_for("RecordingCleanupRule")
@@ -126,7 +228,7 @@ class RuleEditor(Screen):
         self.setTitle("Aufbewahrungsregel")
         self.original = rule
         self.rule = dict(rule) if rule else dict(path="/media/usb/movie/", mode="count", count=5, days=30)
-        self["header"] = Label("OK: Feld ändern. Pfad muss auf der Aufnahme-HDD liegen.")
+        self["header"] = Label("OK: Ordner auswählen oder Feld ändern.")
         self["list"] = MenuList([])
         self["footer"] = Label("GRÜN: Speichern    ROT / EXIT: Abbrechen")
         self["actions"] = ActionMap(["OkCancelActions", "ColorActions", "DirectionActions"], {
@@ -144,15 +246,18 @@ class RuleEditor(Screen):
             self["list"].moveToIndex(index)
 
     def edit(self):
-        i = self["list"].getSelectedIndex()
-        if i == 1:
+        i = self["list"].getSelectedIndex() or 0
+        if i == 0:
+            self.session.openWithCallback(lambda value: self.value_changed("path", value),
+                                          FolderBrowser, self.rule["path"])
+        elif i == 1:
             self.session.openWithCallback(self.mode_changed, ChoiceBox, title="Regeltyp",
                                           list=[(v, k) for k, v in MODES.items()])
         else:
-            key = {0: "path", 2: "count", 3: "days"}.get(i)
+            key = {2: "count", 3: "days"}.get(i)
             if key:
                 self.session.openWithCallback(lambda value: self.value_changed(key, value),
-                                              VirtualKeyBoard, title="Ordnerpfad" if key == "path" else "Wert (1–9999)",
+                                              VirtualKeyBoard, title="Wert (1–9999)",
                                               text=str(self.rule[key]))
 
     def mode_changed(self, choice):

@@ -1,1 +1,1 @@
-59da323b0bbee72a3afb11791ef2729b47cc925d08ead067fa7abb1b35813462  enigma2-plugin-extensions-recordingcleanup_1.0.0_all.ipk
+4ae8bde50edfcfc7fcf841b916d98c199d2a8e71c4285e5fca338db66c11bbdf  enigma2-plugin-extensions-recordingcleanup_1.0.1_all.ipk

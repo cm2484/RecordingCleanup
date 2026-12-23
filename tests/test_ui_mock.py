@@ -66,6 +66,46 @@ class UISmoke(unittest.TestCase):
             self.assertFalse(main.data["enabled"])
             for screen in (main, plugin.RuleEditor(None), plugin.Report(None, "Report", "Text")):
                 ElementTree.fromstring(screen.skin)
+    def test_folder_browser(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(plugin, "BROWSE_ROOT", d):
+            root = Path(d)
+            (root / "movie" / "Serie").mkdir(parents=True)
+            (root / "movie" / ".hidden").mkdir()
+            (root / "movie" / "file.ts").write_text("test")
+            (root / "movie" / "outside").symlink_to("/etc")
+            screen = plugin.FolderBrowser(None, str(root / "movie" / "missing"))
+            ElementTree.fromstring(screen.skin)
+            self.assertEqual(screen.current, str(root / "movie"))
+            self.assertEqual(screen.entries, [str(root), str(root / "movie" / "Serie")])
+            screen["list"].getSelectedIndex = lambda: 1
+            screen.enter()
+            self.assertEqual(screen.current, str(root / "movie" / "Serie"))
+            with patch.object(plugin.engine, "mount_identity", return_value=("uuid", 1)):
+                screen.select()
+            self.assertEqual(screen.result, (str(root / "movie" / "Serie"),))
+            screen["list"].getSelectedIndex = lambda: 0
+            screen.enter()
+            self.assertEqual(screen.current, str(root / "movie"))
+    def test_folder_browser_invalid_selection(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(plugin, "BROWSE_ROOT", d):
+            session = types.SimpleNamespace(open=lambda *args: None)
+            screen = plugin.FolderBrowser(session, "/etc")
+            self.assertEqual(screen.current, d)
+            # Rejected before mount_identity and never returns a selected path.
+            with patch.object(plugin.engine, "mount_identity") as identity:
+                plugin.MessageBox.TYPE_ERROR = 0
+                screen.accept("/etc")
+                screen.select()
+                identity.assert_not_called()
+            self.assertFalse(hasattr(screen, "result"))
+    def test_rule_editor_opens_browser(self):
+        opened = []
+        session = types.SimpleNamespace(openWithCallback=lambda *args, **kw: opened.append(args))
+        editor = plugin.RuleEditor(session)
+        editor.edit()
+        self.assertIs(opened[0][1], plugin.FolderBrowser)
+        opened[0][0]("/media/usb/movie/Example")
+        self.assertEqual(editor.rule["path"], "/media/usb/movie/Example")
     def test_scheduler(self):
         plugin.session_start(0, session=object())
         self.assertEqual(plugin._timer.delay, plugin.INITIAL_DELAY)

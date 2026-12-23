@@ -1,22 +1,26 @@
-# RecordingCleanup 1.0.0 – OpenATV / Enigma2
+# RecordingCleanup 1.0.1 – OpenATV / Enigma2
 
 Eigenständiges, auf Python 3 basierendes Plugin für eine Vu+ Uno 4K. Zielsystem: OpenATV 8.0.1. Die Löschlogik ist lokal getestet, die Enigma2-Bedienoberfläche wurde mit Mock-Komponenten geprüft, nicht auf einem echten Receiver.
 
-## Installation (optional, erst nach Sicherung)
+## Neu in Version 1.0.1
+
+Ordnerbrowser für die Fernbedienung. OK öffnet den markierten Ordner, GRÜN wählt den aktuell geöffneten Ordner. BLAU öffnet alternativ die manuelle Pfadeingabe. Der Browser bleibt unter /media, prüft die Festplatten-UUID bei der Auswahl und verändert keine Daten. Vor einem Update Automatik ggf. deaktivieren. Altes Paket nicht vorher deinstallieren; Regeln und Einstellungen bleiben durch das Update erhalten.
+
+## Installation / Update (optional, erst nach Sicherung)
 
 1. Das IPK nach /tmp auf der Vu+ übertragen, z.B. per SCP von einem Mac:
-   scp enigma2-plugin-extensions-recordingcleanup_1.0.0_all.ipk root@vuuno4k:/tmp/
+   scp enigma2-plugin-extensions-recordingcleanup_1.0.1_all.ipk root@vuuno4k:/tmp/
 2. Auf der Vu+ per SSH installieren:
-   opkg install /tmp/enigma2-plugin-extensions-recordingcleanup_1.0.0_all.ipk
+   opkg install /tmp/enigma2-plugin-extensions-recordingcleanup_1.0.1_all.ipk
 3. Wenn keine Aufnahme läuft: Enigma2-GUI über das TV-Menü neu starten.
-4. Unter Erweiterungen RecordingCleanup öffnen. Die Automatik ist standardmäßig **aus**.
+4. Unter Erweiterungen RecordingCleanup öffnen. Bei einer Erstinstallation ist die Automatik standardmäßig **aus**. Beim Update bleibt der bisherige Zustand erhalten.
 
 Keine Dateien werden bei Installation oder im Vorschau-Modus gelöscht. Kein automatischer GUI-Neustart durch das Paket. Es gibt keine Installationsskripte.
 
 ## Bedienung
 
-- GRÜN: Regel hinzufügen. OK auf einem Feld öffnet die Bildschirmtastatur oder Typauswahl.
-- Ordner: Absoluten Pfad zu einem vorhandenen Serien-Unterordner auf der Aufnahmefestplatte angeben. /media/usb/movie/ ist nur ein Vorschlag, kein bestätigter Pfad. Symlinks werden beim Anlegen aufgelöst.
+- GRÜN: Regel hinzufügen. OK auf dem Ordnerfeld öffnet den Browser, auf den übrigen Feldern die Typauswahl oder Bildschirmtastatur.
+- Ordner: Zum gewünschten vorhandenen Serien-Unterordner navigieren, ihn mit OK betreten und GRÜN wählen. /media/usb/movie/ ist nur ein Vorschlag, kein bestätigter Pfad. Symlinks werden beim Anlegen aufgelöst.
 - Regeltyp: Neueste X behalten, älter als X Tage, oder beide Kriterien (ODER: ein Treffer genügt).
 - Anzahl / Tage: 1–9999, getrennte Werte. Standard: 5 Folgen oder 30 Tage.
 - GRÜN speichert die Regel. ROT im Hauptmenü entfernt die Regel nach Bestätigung, nicht ihre Dateien.
@@ -54,7 +58,7 @@ Anschließend Enigma2-GUI neu starten. Regeln und Logs bleiben absichtlich erhal
 
 src/RecordingCleanup/engine.py – reine Dateisystem- und Aufbewahrungslogik
 src/RecordingCleanup/plugin.py – Enigma2-Maske und Scheduler
-tests/ – 16 lokale Tests mit temporären Dateien und UI-Mocks
+tests/ – 19 lokale Tests mit temporären Dateien und UI-Mocks
 Testaufruf: python3 -m unittest discover -s tests -v
 
 Enigma2-API-Referenzen (aktuelle öffentliche OpenATV-Quellen):
