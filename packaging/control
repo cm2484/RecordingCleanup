@@ -1,0 +1,10 @@
+Package: enigma2-plugin-extensions-recordingcleanup
+Version: 1.0.2
+Architecture: all
+Section: base
+Priority: optional
+Depends: enigma2, python3-core
+Maintainer: Chris (local custom plugin)
+Description: RecordingCleanup - folder-specific E2 recording retention
+ Retain latest N recordings or delete recordings older than N days.
+ Default off, preview and explicit enable, UUID and activity protection.
