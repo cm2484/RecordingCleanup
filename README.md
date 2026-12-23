@@ -1,73 +1,154 @@
-# RecordingCleanup 1.0.2 – OpenATV / Enigma2
+# RecordingCleanup
 
-Eigenständiges, auf Python 3 basierendes Plugin für eine Vu+ Uno 4K. Zielsystem: OpenATV 8.0.1. Die Löschlogik ist lokal getestet, die Enigma2-Bedienoberfläche wurde mit Mock-Komponenten geprüft, nicht auf einem echten Receiver.
+**Enigma2-Plugin für OpenATV · Python 3 · Version 1.0.2**
 
-## Neu in Version 1.0.2
+Du nimmst jeden Abend das *Hamburg Journal* auf und möchtest nur die letzten fünf Folgen behalten? RecordingCleanup kann ältere Folgen automatisch löschen. Für jeden Aufnahmeordner legst du eine eigene Regel fest.
 
-Tägliche Bereinigung zur konfigurierbaren lokalen Uhrzeit, standardmäßig 02:00 Uhr. BLAU > Optionen > Uhrzeit der Automatik öffnen und HH:MM eingeben; die Uhrzeit wird sofort gespeichert. Die bisherigen Regeln und der Zustand der Automatik bleiben beim Update erhalten. Keine stündliche Festplattenprüfung und kein Nachholen von verpassten Läufen. Das Sicherheitsfenster von einer Stunde für frisch veränderte Dateien bleibt unverändert.
+[**IPK herunterladen (1.0.2)**](https://github.com/cm2484/RecordingCleanup/releases/download/v1.0.2/enigma2-plugin-extensions-recordingcleanup_1.0.2_all.ipk) · [Alle Versionen](https://github.com/cm2484/RecordingCleanup/releases) · [Installation](#installation-und-update) · [Erste Regel](#die-fünf-neuesten-folgen-behalten) · [Automatik](#tägliche-automatik)
 
-Der Ordnerbrowser aus 1.0.1 bleibt verfügbar. OK öffnet den markierten Ordner, GRÜN wählt den aktuell geöffneten Ordner. BLAU öffnet alternativ die manuelle Pfadeingabe. Vor einem Update Automatik ggf. deaktivieren. Altes Paket nicht vorher deinstallieren.
+> [!WARNING]
+> **Gelöschte Aufnahmen lassen sich nicht wiederherstellen.** Es gibt keinen Papierkorb. Sichere wichtige Aufnahmen und teste die Vorschau zuerst mit einem kleinen Ordner. Bei einer Erstinstallation ist die Automatik ausgeschaltet.
 
-## Installation / Update (optional, erst nach Sicherung)
+## Welche Regel passt zu dir?
 
-1. Das IPK nach /tmp auf der Vu+ übertragen, z.B. per SCP von einem Mac:
+| Du möchtest … | Regel | Was kommt in die Vorschau? |
+| --- | --- | --- |
+| die neuesten 5 Folgen behalten | Anzahl | Die sechstneueste Folge und alle älteren |
+| Aufnahmen 30 Tage aufheben | Alter | Alle Aufnahmen, die mindestens 30 Tage alt sind |
+| höchstens 5 Folgen behalten, keine davon 30 Tage oder älter | Anzahl **ODER** Alter | Jede Aufnahme, die eine der beiden Grenzen erreicht |
+
+Bei **ODER** kann auch eine der fünf neuesten Folgen zur Löschung vorgeschlagen werden, wenn sie die Altersgrenze erreicht. Anzahl und Tage lassen sich getrennt von 1 bis 9999 einstellen. Voreingestellt sind 5 Folgen und 30 Tage.
+
+## Installation und Update
+
+Zielsystem ist eine **Vu+ Uno 4K mit OpenATV 8.0.1**. Sichere vor der Installation deine Daten. Bei einem Update bleiben Regeln und Automatikstatus erhalten. Schalte die Automatik vorher aus, wenn du die Regeln zunächst prüfen möchtest. Lass die alte Version installiert.
+
+1. Lade das [IPK für Version 1.0.2](https://github.com/cm2484/RecordingCleanup/releases/download/v1.0.2/enigma2-plugin-extensions-recordingcleanup_1.0.2_all.ipk) herunter.
+2. Öffne auf dem Mac ein Terminal im Downloadordner. Übertrage das Paket und melde dich am Receiver an. Ersetze bei Bedarf den Hostnamen `vuuno4k`.
+
+   ```sh
    scp enigma2-plugin-extensions-recordingcleanup_1.0.2_all.ipk root@vuuno4k:/tmp/
-2. Auf der Vu+ per SSH installieren:
+   ssh root@vuuno4k
+   ```
+
+3. Installiere das Paket auf dem Receiver.
+
+   ```sh
    opkg install /tmp/enigma2-plugin-extensions-recordingcleanup_1.0.2_all.ipk
-3. Wenn keine Aufnahme läuft: Enigma2-GUI über das TV-Menü neu starten.
-4. Unter Erweiterungen RecordingCleanup öffnen. Bei einer Erstinstallation ist die Automatik standardmäßig **aus**. Beim Update bleibt der bisherige Zustand erhalten.
+   ```
 
-Keine Dateien werden bei Installation oder im Vorschau-Modus gelöscht. Kein automatischer GUI-Neustart durch das Paket. Es gibt keine Installationsskripte.
+4. Sobald keine Aufnahme läuft, starte die Enigma2-Oberfläche über das TV-Menü neu.
+5. Öffne **Erweiterungen → RecordingCleanup**.
 
-## Bedienung
+Das Paket enthält keine Installationsskripte. Die Installation löscht keine Aufnahmen und startet die Oberfläche nicht automatisch neu.
 
-- GRÜN: Regel hinzufügen. OK auf dem Ordnerfeld öffnet den Browser, auf den übrigen Feldern die Typauswahl oder Bildschirmtastatur.
-- Ordner: Zum gewünschten vorhandenen Serien-Unterordner navigieren, ihn mit OK betreten und GRÜN wählen. /media/usb/movie/ ist nur ein Vorschlag, kein bestätigter Pfad. Symlinks werden beim Anlegen aufgelöst.
-- Regeltyp: Neueste X behalten, älter als X Tage, oder beide Kriterien (ODER: ein Treffer genügt).
-- Anzahl / Tage: 1–9999, getrennte Werte. Standard: 5 Folgen oder 30 Tage.
-- GRÜN speichert die Regel. ROT im Hauptmenü entfernt die Regel nach Bestätigung, nicht ihre Dateien.
-- GELB: Vorschau der aktuellen Löschkandidaten (rein lesend). Prüfe insbesondere Ordner und Anzahl.
-- BLAU: Optionen. Nach erfolgreicher Vorschau kann man einmalig endgültig bereinigen oder die Automatik ausdrücklich einschalten. Beide Optionen verlangen eine zusätzliche Bestätigung.
-- Jede Regeländerung schaltet die Automatik wieder ab; sie muss erneut nach Vorschau aktiviert werden.
-- Die Automatik prüft einmal pro lokalem Kalendertag in der konfigurierten Minute, auch im normalen Standby (interner Uhrzeittimer im RAM, Prüfung alle 30 Sekunden, kein Zugriff auf die Aufnahme-HDD außerhalb des geplanten Laufs). Mit ausgeschalteter Automatik läuft kein Uhrzeittimer.
-- Ein Lauf, der wegen einer aktiven Aufnahme/Wiedergabe, Deep Standby, ausgeschalteter Box oder fehlender Uhrzeit bei der Sommerzeitumstellung ausfällt, wird nicht nachgeholt. Bei wiederholter Stunde im Herbst oder einem Neustart wird der automatische Lauf am selben Datum nicht wiederholt. Ein manuell gestarteter Lauf oder eine manuelle Vorschau ist davon unabhängig.
-- Die letzte automatische Prüfung wird vor dem Zugriff auf die Aufnahme-HDD in /etc/enigma2 gespeichert. Wenn dieser Status nicht geschrieben werden kann, findet keine automatische Löschung statt. Ein ungültiger Status blockiert den Scheduler aus Sicherheitsgründen.
-- BLAU > Protokoll anzeigen zeigt die letzten Meldungen.
+## Die fünf neuesten Folgen behalten
 
-## Sicherheit und Einschränkungen
+**Beispiel** · Im Ordner `/media/usb/movie/_Hamburg Journal` sollen die fünf neuesten Folgen bleiben.
 
-- Nur direkte .ts-Aufnahmen in explizit definierten Ordnern; keine rekursive Suche. Segmentdateien .ts.001 usw. werden dem jeweiligen Hauptfilm zugeordnet.
-- Zählt keine .eit-, .meta-, .ap-, .sc-, .cuts-, .txt-Dateien als Folgen; löscht zugehörige Begleitdateien nur bei exaktem Namen.
-- Benutzt wenn plausibel den Aufnahmestart aus der .meta-Datei, sonst den Änderungszeitpunkt der TS-Datei. Geänderte Dateien (mtime/ctime) innerhalb der letzten Stunde werden nicht gelöscht.
-- Es wird nur eine lokal eingehängte, anhand der Dateisystem-UUID identifizierte ext2/3/4-, XFS- oder Btrfs-Festplatte unter /media akzeptiert. Mount-Wurzel und Netzwerkfreigaben sind absichtlich ausgeschlossen. Fehlende UUID, falsche UUID, geändertes Mountziel oder ungültige Regel blockieren die Bereinigung.
-- Keine Bereinigung während von Enigma2 gemeldeter Aufnahmen oder Dateiwiedergaben/Streams. Zusätzlich werden die Dateifingerabdrücke und /proc-Dateideskriptoren überprüft. Diese Schutzmaßnahmen reduzieren Risiken, sind aber keine transaktionale Sperre gegen alle externen Prozesse.
-- Symlinks, Hardlinks und ungewöhnliche Dateisätze werden nicht gelöscht. Andere Dateiformate werden nicht bearbeitet.
-- Es handelt sich bei bestätigter Bereinigung um **endgültige** Löschungen (kein Papierkorb). Bei einem Fehler kann ein teilweise entfernter Dateisatz zurückbleiben. Keine Wiederherstellungsfunktion. Vor der ersten echten Löschung eine Sicherung anlegen. Nicht an unersetzlichen Aufnahmen erproben.
-- Die Dateisystemprüfung läuft synchron in der Enigma2-Hauptschleife. Für große Ordner kann die GUI kurzzeitig reagieren wie bei einem Dateisystemzugriff. Zunächst kleine Testordner verwenden.
+1. **Regel anlegen.** Drücke 🟢 **Grün** und öffne das Ordnerfeld mit <kbd>OK</kbd>.
+2. **Ordner auswählen.** Öffne den gewünschten Unterordner mit <kbd>OK</kbd>. Drücke erst dann 🟢 **Grün**, um den geöffneten Ordner zu übernehmen. Mit 🔵 **Blau** kannst du den Pfad auch eingeben.
+3. **Grenze festlegen.** Öffne die Felder mit <kbd>OK</kbd>, wähle die Regel für die neuesten Aufnahmen und setze die Anzahl auf **5**. Speichere mit 🟢 **Grün**.
+4. **Vorschau prüfen.** Drücke 🟡 **Gelb**. Kontrolliere Ordner, Anzahl und Titel. Die Vorschau verändert keine Dateien.
 
-## Dateien auf dem Receiver
+> [!TIP]
+> Bei sieben ungeschützten Folgen sollten die beiden ältesten als Löschkandidaten erscheinen. Bei fünf oder weniger Folgen bleibt die Kandidatenliste leer.
 
-- Plugin: /usr/lib/enigma2/python/Plugins/Extensions/RecordingCleanup/
-- Regeln: /etc/enigma2/recordingcleanup.json
-- Letzter automatischer Laufversuch: /etc/enigma2/recordingcleanup-last-run.json (interner Speicher)
-- Protokoll: /etc/enigma2/recordingcleanup.log (Rotation bei 256 KiB)
-- Vorgängerversion des Protokolls: /etc/enigma2/recordingcleanup.log.old
+### Fernbedienung im Hauptmenü
 
-## Deinstallation
+| Taste | Funktion |
+| --- | --- |
+| 🟢 **Grün** | Neue Regel hinzufügen |
+| 🟡 **Gelb** | Löschvorschau für alle Regeln öffnen |
+| 🔵 **Blau** | Automatik, Uhrzeit, einmalige Bereinigung und Protokoll öffnen |
+| 🔴 **Rot** | Ausgewählte Regel nach Bestätigung entfernen. Die Aufnahmen bleiben erhalten. |
 
-Vor dem Entfernen die Automatik über die GUI ausschalten. Dann (keine laufende Aufnahme):
-  opkg remove enigma2-plugin-extensions-recordingcleanup
-Anschließend Enigma2-GUI neu starten. Regeln und Logs bleiben absichtlich erhalten. Bei einer Neuinstallation ggf. vorher kontrollieren, dass die alte Konfiguration nicht mehr aktiviert ist.
+Nach erfolgreicher Vorschau kannst du unter 🔵 **Blau → Optionen** entweder **Einmalig bereinigen (endgültig)** oder **Automatik einschalten** wählen. Beide Aktionen erfordern eine zusätzliche Bestätigung.
 
-## Quellcode & Tests
+## Tägliche Automatik
 
-src/RecordingCleanup/engine.py – reine Dateisystem- und Aufbewahrungslogik
-src/RecordingCleanup/plugin.py – Enigma2-Maske und Scheduler
-tests/ – 23 lokale Tests mit temporären Dateien und UI-Mocks
-Testaufruf: python3 -m unittest discover -s tests -v
+**Neu in 1.0.2** · Die tägliche Bereinigung ersetzt die stündliche Festplattenprüfung. Standard ist **02:00 Uhr Ortszeit**.
 
-Enigma2-API-Referenzen (aktuelle öffentliche OpenATV-Quellen):
-https://github.com/openatv/enigma2/blob/master/lib/python/StartEnigma.py
-https://github.com/openatv/enigma2/blob/master/lib/python/Components/ConfigList.py
-https://github.com/openatv/enigma2/blob/master/lib/service/servicedvb.cpp
-Die genaue OpenATV-8.0.1-Laufzeit und das verwendete Skin müssen auf der Vu+ bestätigt werden.
+Unter 🔵 **Blau → Optionen → Uhrzeit der Automatik** gibst du die gewünschte Zeit als `HH:MM` ein. Die Änderung wird sofort gespeichert.
+
+| Situation | Verhalten |
+| --- | --- |
+| Regel hinzugefügt, geändert oder entfernt | Automatik schaltet sich aus. Vorschau erneut prüfen und Automatik wieder einschalten. |
+| Nur die Uhrzeit geändert | Automatik bleibt im bisherigen Zustand. |
+| Normaler Standby | Die Bereinigung kann zur eingestellten Zeit laufen. |
+| Aufnahme oder Dateiwiedergabe aktiv | Der Lauf entfällt. Es gibt keinen Nachholversuch. |
+| Deep Standby, Box aus oder Uhrzeit übersprungen | Der nächste reguläre Termin gilt. |
+| Neustart oder doppelte Stunde im Herbst | Höchstens ein automatischer Versuch pro lokalem Kalendertag. |
+
+Manuelle Vorschau und Bereinigung sind vom Zeitplan unabhängig. Die letzten Meldungen findest du unter 🔵 **Blau → Optionen → Protokoll anzeigen**.
+
+<details>
+<summary>Wie vermeidet das Plugin unnötige Festplattenzugriffe?</summary>
+
+Bei aktiver Automatik prüft ein Timer alle 30 Sekunden die lokale Uhrzeit im Arbeitsspeicher. Erst in der eingestellten Minute und bei vorhandenen Regeln greift die Automatik auf die Aufnahmeplatte zu. Bei ausgeschalteter Automatik läuft kein Timer.
+
+Vor dem Zugriff speichert das Plugin das Datum des Laufversuchs im internen Speicher. Ein ungültiger Status oder ein Schreibfehler blockiert die automatische Bereinigung.
+
+</details>
+
+## Schutz vor unbeabsichtigtem Löschen
+
+- **Ordnergrenzen.** Nur direkte `.ts`-Aufnahmen im gewählten Ordner werden berücksichtigt. Unterordner bleiben unberührt.
+- **Schutzfrist.** Dateien, deren Inhalt oder Metadaten sich in der letzten Stunde geändert haben, bleiben geschützt.
+- **Laufende Nutzung.** Meldet Enigma2 eine Aufnahme oder dateibasierte Wiedergabe einschließlich Streams, findet keine Bereinigung statt.
+- **Datenträger.** Das Plugin prüft Mount-Ziel und Dateisystem-UUID. Eine fehlende oder abweichende UUID, ein geändertes Mount-Ziel oder eine ungültige Regel blockiert die Bereinigung.
+
+<details>
+<summary>Unterstützte Dateisysteme, Begleitdateien und technische Grenzen</summary>
+
+**Speicherort.** Unterstützt werden Unterordner lokal eingehängter ext2-, ext3-, ext4-, XFS- und Btrfs-Dateisysteme unter `/media`. Mount-Stammverzeichnisse und Netzwerkfreigaben sind ausgeschlossen. Der vorgeschlagene Startpfad `/media/usb/movie/` muss auf dem Receiver geprüft werden. Beim Anlegen einer Regel werden symbolische Links im Ordnerpfad aufgelöst.
+
+**Aufnahmezeit.** Das Plugin verwendet den plausiblen Aufnahmestart aus Zeile 4 der `.ts.meta`-Datei. Andernfalls gilt die Änderungszeit der `.ts`-Datei.
+
+**Zusammengehörige Dateien.** Zur Aufnahme `Folge.ts` gehören beispielsweise `Folge.ts.001`, `Folge.ts.meta`, `Folge.ts.ap`, `Folge.ts.sc`, `Folge.ts.cuts`, `Folge.eit` und `Folge.txt`. Nur exakt zugeordnete Dateien werden mitgelöscht. Sie zählen nicht als eigene Folgen. Fremddateien, Symlinks, Hardlinks und ungewöhnliche Dateisätze bleiben geschützt.
+
+**Grenzen.** Das Plugin prüft Dateifingerabdrücke und offene Dateideskriptoren über `/proc`. Externe Zugriffe lassen sich damit nicht vollständig ausschließen. Bei einem Fehler kann ein Dateisatz teilweise gelöscht sein. Da die Prüfung in der Enigma2-Hauptschleife läuft, kann die Oberfläche bei großen Ordnern kurzzeitig stocken.
+
+</details>
+
+## Wartung
+
+<details>
+<summary>Dateien und Protokolle auf dem Receiver</summary>
+
+| Inhalt | Pfad |
+| --- | --- |
+| Plugin | `/usr/lib/enigma2/python/Plugins/Extensions/RecordingCleanup/` |
+| Regeln und Einstellungen | `/etc/enigma2/recordingcleanup.json` |
+| Letzter automatischer Laufversuch | `/etc/enigma2/recordingcleanup-last-run.json` |
+| Protokoll (Rotation bei 256 KiB) | `/etc/enigma2/recordingcleanup.log` |
+| Vorheriges Protokoll | `/etc/enigma2/recordingcleanup.log.old` |
+
+</details>
+
+<details>
+<summary>Deinstallation</summary>
+
+Schalte die Automatik aus. Warte, bis keine Aufnahme mehr läuft, und führe auf dem Receiver folgenden Befehl aus.
+
+```sh
+opkg remove enigma2-plugin-extensions-recordingcleanup
+```
+
+Starte anschließend die Enigma2-Oberfläche neu. Regeln und Protokolle bleiben erhalten. Prüfe vor einer erneuten Installation, ob die gespeicherte Automatik ausgeschaltet ist.
+
+</details>
+
+## Entwicklung und Teststand
+
+Für **1.0.2** wurden 23 lokale Tests mit temporären Dateien und simulierten Enigma2-Komponenten erfolgreich ausgeführt. Der Praxistest dieser Version auf der Vu+ Uno 4K mit OpenATV 8.0.1 und dem verwendeten Skin steht noch aus.
+
+[Dateisystem und Regeln](src/RecordingCleanup/engine.py) · [Oberfläche und Zeitsteuerung](src/RecordingCleanup/plugin.py) · [Tests](tests/)
+
+Tests unter Linux im Projektverzeichnis ausführen.
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+OpenATV-Referenzen · [StartEnigma.py](https://github.com/openatv/enigma2/blob/master/lib/python/StartEnigma.py) · [ConfigList.py](https://github.com/openatv/enigma2/blob/master/lib/python/Components/ConfigList.py) · [servicedvb.cpp](https://github.com/openatv/enigma2/blob/master/lib/service/servicedvb.cpp)
